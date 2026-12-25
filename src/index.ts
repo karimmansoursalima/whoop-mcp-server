@@ -407,6 +407,7 @@ function createMcpServer(): Server {
 						if (cycle.kilojoule) response += `- **Calories**: ${Math.round(cycle.kilojoule / 4.184)} kcal\n`;
 						if (cycle.avg_hr) response += `- **Avg HR**: ${cycle.avg_hr} bpm\n`;
 						if (cycle.max_hr) response += `- **Max HR**: ${cycle.max_hr} bpm\n`;
+						if (cycle.step_count != null) response += `- **Steps**: ${cycle.step_count.toLocaleString('en-US')} (WHOOP day, wake to wake; so far today for the current day)\n`;
 					}
 
 					if (todayWorkouts.length > 0) {
@@ -571,7 +572,7 @@ function createMcpServer(): Server {
 					const sleepById = new Map(raw.sleep.map((x) => [String(x.id), x]));
 					const cycleById = new Map(raw.cycles.map((x) => [Number(x.id), x]));
 					const n = (v: unknown, d = 1) => (v === null || v === undefined ? '' : Number(v).toFixed(d));
-					const lines: string[] = ['# DAYS (date = wake-up day)', 'date,recovery,hrv,rhr,sleep_h,sleep_perf,sleep_cons,bed,wake,day_strain'];
+					const lines: string[] = ['# DAYS (date = wake-up day)', 'date,recovery,hrv,rhr,sleep_h,sleep_perf,sleep_cons,bed,wake,day_strain,steps'];
 					for (const r of raw.recovery) {
 						if (r.recovery_score === null || r.recovery_score === undefined) continue;
 						const sl = r.sleep_id ? sleepById.get(String(r.sleep_id)) : undefined;
@@ -580,7 +581,7 @@ function createMcpServer(): Server {
 						lines.push([
 							sl ? day(sl.end_time) : day(r.created_at), r.recovery_score, n(r.hrv_rmssd), r.resting_hr ?? '',
 							n(sleepH, 2), n(sl?.sleep_performance, 0), n(sl?.sleep_consistency, 0),
-							sl ? hm(sl.start_time) : '', sl ? hm(sl.end_time) : '', n(cy?.strain),
+							sl ? hm(sl.start_time) : '', sl ? hm(sl.end_time) : '', n(cy?.strain), cy?.step_count ?? '',
 						].join(','));
 					}
 					lines.push('', '# WORKOUTS (minutes per HR zone z0..z5)', 'date,start,sport,min,strain,avg_hr,z0,z1,z2,z3,z4,z5');

@@ -30,6 +30,7 @@ export interface WhoopCycle {
 		average_heart_rate: number;
 		max_heart_rate: number;
 	};
+	step_count?: number | null;
 }
 
 export interface WhoopRecovery {
@@ -138,6 +139,7 @@ export interface DbCycle {
 	kilojoule: number | null;
 	avg_hr: number | null;
 	max_hr: number | null;
+	step_count: number | null;
 	synced_at: string;
 }
 

@@ -111,6 +111,7 @@ export class WhoopDatabase {
 				kilojoule REAL,
 				avg_hr INTEGER,
 				max_hr INTEGER,
+				step_count INTEGER,
 				synced_at TEXT DEFAULT CURRENT_TIMESTAMP
 			);
 
@@ -198,6 +199,12 @@ export class WhoopDatabase {
 		}
 		if (!sleepColumnNames.includes('disturbance_count')) {
 			this.db.exec('ALTER TABLE sleep ADD COLUMN disturbance_count INTEGER');
+		}
+
+		// Check and add missing columns to cycles table (WHOOP added step_count in Sep 2026)
+		const cycleColumns = this.db.prepare("PRAGMA table_info(cycles)").all() as { name: string }[];
+		if (!cycleColumns.some(c => c.name === 'step_count')) {
+			this.db.exec('ALTER TABLE cycles ADD COLUMN step_count INTEGER');
 		}
 
 		// Check and add missing columns to workouts table
@@ -288,8 +295,8 @@ export class WhoopDatabase {
 
 	upsertCycles(cycles: WhoopCycle[]): void {
 		const stmt = this.db.prepare(`
-			INSERT OR REPLACE INTO cycles (id, user_id, start_time, end_time, score_state, strain, kilojoule, avg_hr, max_hr, synced_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+			INSERT OR REPLACE INTO cycles (id, user_id, start_time, end_time, score_state, strain, kilojoule, avg_hr, max_hr, step_count, synced_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
 		`);
 
 		const insertMany = this.db.transaction((items: WhoopCycle[]) => {
@@ -303,7 +310,8 @@ export class WhoopDatabase {
 					c.score?.strain ?? null,
 					c.score?.kilojoule ?? null,
 					c.score?.average_heart_rate ?? null,
-					c.score?.max_heart_rate ?? null
+					c.score?.max_heart_rate ?? null,
+					typeof c.step_count === 'number' ? c.step_count : null
 				);
 			}
 		});
